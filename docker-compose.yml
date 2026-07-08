@@ -1,0 +1,74 @@
+version: "3.9"
+
+services:
+  # ── PostgreSQL Database ──────────────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    container_name: charitychain_db
+    environment:
+      POSTGRES_USER: charityuser
+      POSTGRES_PASSWORD: charitypass
+      POSTGRES_DB: charitychain
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U charityuser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis (for rate limiting & caching) ─────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: charitychain_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── FastAPI Backend ──────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: charitychain_backend
+    environment:
+      DATABASE_URL: postgresql://charityuser:charitypass@db:5432/charitychain
+      REDIS_URL: redis://redis:6379
+      SECRET_KEY: ${SECRET_KEY:-change_this_in_production}
+      FIREBASE_CREDENTIALS_PATH: /app/firebase-credentials.json
+      WEB3_PROVIDER_URL: ${WEB3_PROVIDER_URL:-http://hardhat:8545}
+      CONTRACT_ADDRESS: ${CONTRACT_ADDRESS:-0x0000000000000000000000000000000000000000}
+      DEPLOYER_PRIVATE_KEY: ${DEPLOYER_PRIVATE_KEY:-}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/firebase-credentials.json:/app/firebase-credentials.json:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Hardhat Local Blockchain ─────────────────────────────────────────────────
+  hardhat:
+    image: node:20-alpine
+    container_name: charitychain_hardhat
+    working_dir: /app
+    volumes:
+      - ./blockchain:/app
+    command: sh -c "npm install && npx hardhat node --hostname 0.0.0.0"
+    ports:
+      - "8545:8545"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
