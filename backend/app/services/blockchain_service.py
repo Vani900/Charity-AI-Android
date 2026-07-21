@@ -50,6 +50,10 @@ def record_donation_on_chain(
     donor_hash = hash_identifier(str(user_id))
     ngo_hash = hash_identifier(str(ngo_id or "unknown"))
 
+    # Fetch donation to get resource type
+    donation = db.query(Donation).filter(Donation.id == donation_id).first()
+    resource_type = donation.resource_type.value if (donation and donation.resource_type) else "other"
+
     w3, contract = get_web3_and_contract()
 
     tx_hash = None
@@ -61,6 +65,7 @@ def record_donation_on_chain(
                 donation_id,
                 donor_hash,
                 ngo_hash,
+                resource_type,
             ).build_transaction({
                 "from": account.address,
                 "nonce": w3.eth.get_transaction_count(account.address),
@@ -96,7 +101,6 @@ def record_donation_on_chain(
     db.add(record)
 
     # Update donation
-    donation = db.query(Donation).filter(Donation.id == donation_id).first()
     if donation:
         donation.transaction_hash = tx_hash
 
