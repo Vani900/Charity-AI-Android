@@ -72,6 +72,8 @@ jobs:
 
   generate-reports:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -102,4 +104,13 @@ jobs:
           path: |
             tests-appium-mobile/CharityAI_Mobile_Deployable_Matrix_100Plus.xlsx
             tests-appium-mobile/CharityAI_Mobile_Test_Execution_Report.xlsx
+
+      - name: Commit and Push Excel Reports
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add tests-appium-mobile/*.xlsx
+          git commit -m "chore: update generated test reports [skip ci]" || echo "No changes to commit"
+          git push origin main
+
 
