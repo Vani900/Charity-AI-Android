@@ -5,7 +5,8 @@
   "main": "wdio.conf.js",
   "scripts": {
     "test": "wdio run wdio.conf.js",
-    "generate-matrix": "node generate_test_cases.js"
+    "generate-matrix": "node generate_test_cases.js",
+    "generate-report": "node generate_execution_report.js"
   },
   "dependencies": {
     "exceljs": "^4.4.0"

@@ -69,3 +69,37 @@ jobs:
       - name: Check Python compilation syntax
         working-directory: backend
         run: python -m compileall app
+
+  generate-reports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+          cache-dependency-path: tests-appium-mobile/package-lock.json
+
+      - name: Install dependencies
+        working-directory: tests-appium-mobile
+        run: npm ci || npm install
+
+      - name: Generate Test Matrix Excel Sheet
+        working-directory: tests-appium-mobile
+        run: npm run generate-matrix
+
+      - name: Generate Test Execution Report
+        working-directory: tests-appium-mobile
+        run: npm run generate-report
+
+      - name: Upload Excel Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: CharityAI_Mobile_Test_Reports
+          path: |
+            tests-appium-mobile/CharityAI_Mobile_Deployable_Matrix_100Plus.xlsx
+            tests-appium-mobile/CharityAI_Mobile_Test_Execution_Report.xlsx
+
